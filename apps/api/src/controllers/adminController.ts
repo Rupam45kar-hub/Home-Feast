@@ -6,6 +6,8 @@ import { AuthedRequest } from "../middleware/auth";
 
 // GET /api/admin/stats — KPI dashboard
 export async function getDashboardStats(_req: AuthedRequest, res: Response) {
+  const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
   const [
     totalUsers,
     totalCooks,
@@ -22,12 +24,12 @@ export async function getDashboardStats(_req: AuthedRequest, res: Response) {
     prisma.payment.aggregate({
       where: {
         status: "SUCCESS",
-        createdAt: { gte: new Date(new Date().setDate(1)) },
+        createdAt: { gte: startOfMonth },
       },
       _sum: { amount: true },
     }),
     prisma.order.count({
-      where: { createdAt: { gte: new Date(new Date().setDate(1)) } },
+      where: { createdAt: { gte: startOfMonth } },
     }),
     prisma.homeCook.count({ where: { status: "PENDING" } }),
   ]);
@@ -38,7 +40,7 @@ export async function getDashboardStats(_req: AuthedRequest, res: Response) {
       totalCooks,
       activeSubscriptions,
       openComplaints: totalComplaintsOpen,
-      monthlyRevenue: revenueAgg._sum.amount ?? 0,
+      monthlyRevenue: revenueAgg._sum.amount ? Number(revenueAgg._sum.amount) : 0,
       ordersThisMonth,
       pendingCookApprovals: pendingCooks,
     },
